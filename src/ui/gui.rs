@@ -78,6 +78,7 @@ impl SynceeGui {
             }
             GuiMessage::CreateNewTestConfiguration(name) => {
                 write_test_data(&name);
+                self.sync_configs = config::get_sync_configs()
             }
             GuiMessage::SendLog(log_message) => {
                 log::info!("{log_message}");
