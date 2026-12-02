@@ -103,11 +103,11 @@ pub fn get_sync_configs() -> Vec<SyncConfig> {
     app_config.sync_configs.values().cloned().collect()
 }
 
-pub fn write_test_data() {
+pub fn write_test_data(title: &str) {
     // Create an instance of your SyncConfig struct with sample data
     let sample_config = SyncConfig {
         id: uuid!("9254c298-2aa8-4c7b-bfdb-c776847a8887"),
-        title: "My Sync Task".to_string(),
+        title: format!("Test Sync Config: {}", title),
         description: "Synchronizing local directory with remote storage".to_string(),
         last_synced: Utc::now(),
     };

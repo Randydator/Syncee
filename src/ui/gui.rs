@@ -4,6 +4,7 @@ use crate::constants;
 use crate::event::CoreCommand;
 use crate::types::SyncConfig;
 use crate::utils::config;
+use crate::utils::config::write_test_data;
 use iced::widget::{Column, button, column, text};
 use iced::{Element, Task};
 use interprocess::local_socket::{GenericNamespaced, ToNsName, tokio::Stream, tokio::prelude::*};
@@ -32,6 +33,7 @@ pub enum GuiMessage {
     ConnectionFailed(String),
     SendOpenUI,
     SendShutdown,
+    CreateNewTestConfiguration(String), // I think this shouldnt be String but str?
     SendLog(String),
 }
 
@@ -73,6 +75,9 @@ impl SynceeGui {
                 if let Some(tx) = &self.tx_to_daemon {
                     let _ = tx.try_send(CoreCommand::Shutdown);
                 }
+            }
+            GuiMessage::CreateNewTestConfiguration(name) => {
+                write_test_data(&name);
             }
             GuiMessage::SendLog(log_message) => {
                 log::info!("{log_message}");

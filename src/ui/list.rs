@@ -4,8 +4,17 @@ use iced::Alignment;
 use iced::Element;
 use iced::Font;
 use iced::Length;
+use iced::widget::Button;
 use iced::widget::scrollable;
 use iced::widget::{button, column, row, text};
+
+fn create_button<'a>() -> Button<'a, GuiMessage> {
+    return button("New")
+        .on_press(GuiMessage::CreateNewTestConfiguration(
+            ("From Create Button").to_owned(),
+        ))
+        .into();
+}
 
 pub fn draw_list_item(list_item: &SyncConfig) -> Element<'_, GuiMessage> {
     let title_text = text(&list_item.title).size(16).font(Font {
@@ -43,7 +52,7 @@ pub fn draw_list_ui<'a, T, F>(
 where
     F: Fn(&'a T) -> Element<'a, GuiMessage>,
 {
-    let mut list_column = column![text(title).size(28),].spacing(15);
+    let mut list_column = column![text(title).size(28), create_button(),].spacing(15);
 
     // Iterate over whatever slice of items is passed in
     for item in items {

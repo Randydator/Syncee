@@ -117,7 +117,7 @@ fn main() {
 
     // For development
     spawn_gui_process();
-    config::write_test_data();
+    //config::write_test_data("On startup");
 
     #[cfg(target_os = "windows")]
     unsafe {
