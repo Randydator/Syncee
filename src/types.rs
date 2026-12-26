@@ -10,6 +10,7 @@ pub struct SyncConfig {
     pub title: String,
     pub description: String,
     pub last_synced: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]

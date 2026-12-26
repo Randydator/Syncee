@@ -85,7 +85,8 @@ pub fn create_sync_config(
         id: Uuid::new_v4(),
         title: title.into(),
         description: description.unwrap_or_default(),
-        last_synced: Utc::now(), // or Option<DateTime<Utc>> if "never synced" should be None
+        last_synced: Utc::now(), // TODO: Fix to make this None or 0 or something
+        created_at: Utc::now(),
     };
 
     save_sync_config(config.clone())?;
