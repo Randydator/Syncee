@@ -1,10 +1,11 @@
 use super::list;
 use super::list::draw_list_ui;
+use super::types::ListUIInputs;
 use crate::constants;
 use crate::event::CoreCommand;
 use crate::types::SyncConfig;
 use crate::utils::config;
-use crate::utils::config::write_test_data;
+use crate::utils::config::create_sync_config;
 use iced::widget::{Column, button, column, text};
 use iced::{Element, Task};
 use interprocess::local_socket::{GenericNamespaced, ToNsName, tokio::Stream, tokio::prelude::*};
@@ -25,6 +26,7 @@ pub struct SynceeGui {
     // We hold a crossbeam or tokio mpsc channel to ship messages out to a background connection worker thread
     tx_to_daemon: Option<tokio::sync::mpsc::Sender<CoreCommand>>,
     sync_configs: Vec<SyncConfig>,
+    list_ui_inputs: ListUIInputs,
 }
 
 #[derive(Debug, Clone)]
@@ -33,8 +35,9 @@ pub enum GuiMessage {
     ConnectionFailed(String),
     SendOpenUI,
     SendShutdown,
-    CreateNewTestConfiguration(String), // I think this shouldnt be String but str?
+    CreateNewConfiguration,
     SendLog(String),
+    ListCreateTextChanged(String),
 }
 
 // 1. Boot function: Returns the default starting state
@@ -46,6 +49,10 @@ impl SynceeGui {
         let initial_state = Self {
             tx_to_daemon: None,
             sync_configs: initial_sync_configs,
+            list_ui_inputs: ListUIInputs {
+                title: "Sync Configurations".to_string(),
+                create_new_text_box_content: "".to_string(),
+            },
         };
 
         // Command Iced to run our async connector loop in the background immediately
@@ -76,12 +83,18 @@ impl SynceeGui {
                     let _ = tx.try_send(CoreCommand::Shutdown);
                 }
             }
-            GuiMessage::CreateNewTestConfiguration(name) => {
-                write_test_data(&name);
+            GuiMessage::CreateNewConfiguration => {
+                // TODO: Some error display in UI for when creation fails would make sense here
+                create_sync_config(&self.list_ui_inputs.create_new_text_box_content, None);
+                self.list_ui_inputs.create_new_text_box_content = "".to_string();
+                // write_test_data(&name); // Keeping this to not spam my config with new entrie
                 self.sync_configs = config::get_sync_configs()
             }
             GuiMessage::SendLog(log_message) => {
                 log::info!("{log_message}");
+            }
+            GuiMessage::ListCreateTextChanged(ui_content) => {
+                self.list_ui_inputs.create_new_text_box_content = ui_content;
             }
         }
     }
@@ -90,7 +103,7 @@ impl SynceeGui {
         column![
             self.draw_basic_ui(),
             draw_list_ui(
-                "Sync Configurations",
+                &self.list_ui_inputs,
                 &self.sync_configs,
                 |config: &SyncConfig| { list::draw_list_item(config) },
             )

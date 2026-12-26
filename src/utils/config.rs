@@ -4,7 +4,7 @@ use directories::ProjectDirs;
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use uuid::uuid;
+use uuid::Uuid;
 
 fn get_config_file_path() -> Option<PathBuf> {
     // Qualifiers: "com", organization: "MyOrg", application: "MyCoolApp"
@@ -62,32 +62,56 @@ pub fn ensure_app_config_initialized() -> Option<AppConfig> {
     }
 }
 
-pub fn create_or_update_sync_config(sync_config: SyncConfig) {
-    let mut app_config = match ensure_app_config_initialized() {
-        Some(config) => config,
-        None => {
-            log::error!("Could not initialize app configuration!");
-            return;
-        }
-    };
+fn save_sync_config(sync_config: SyncConfig) -> Result<(), String> {
+    let mut app_config = ensure_app_config_initialized()
+        .ok_or_else(|| "Could not initialize app configuration!".to_string())?;
 
     let config_id = sync_config.id;
-
-    // Insert into the HashMap. If the ID exists, it updates it; otherwise, it creates it.
     app_config.sync_configs.insert(config_id, sync_config);
+    write_updated_app_config(&app_config)?;
 
-    // Save changes back to disk
-    match write_updated_app_config(&app_config) {
-        Ok(_) => {
-            log::info!(
-                "Successfully saved sync config (ID: {}) to configuration file.",
-                config_id
-            );
-        }
-        Err(e) => {
-            log::error!("{}", e);
-        }
+    log::info!(
+        "Successfully saved sync config (ID: {}) to configuration file.",
+        config_id
+    );
+    Ok(())
+}
+
+pub fn create_sync_config(
+    title: impl Into<String>,
+    description: Option<String>,
+) -> Result<SyncConfig, String> {
+    let config = SyncConfig {
+        id: Uuid::new_v4(),
+        title: title.into(),
+        description: description.unwrap_or_default(),
+        last_synced: Utc::now(), // or Option<DateTime<Utc>> if "never synced" should be None
+    };
+
+    save_sync_config(config.clone())?;
+    Ok(config)
+}
+
+pub fn update_sync_config(sync_config: SyncConfig) -> Result<(), String> {
+    let mut app_config = ensure_app_config_initialized()
+        .ok_or_else(|| "Could not initialize app configuration!".to_string())?;
+
+    if !app_config.sync_configs.contains_key(&sync_config.id) {
+        return Err(format!(
+            "Sync config with ID {} does not exist.",
+            sync_config.id
+        ));
     }
+
+    let config_id = sync_config.id;
+    app_config.sync_configs.insert(config_id, sync_config);
+    write_updated_app_config(&app_config)?;
+
+    log::info!(
+        "Successfully updated sync config (ID: {}) in configuration file.",
+        config_id
+    );
+    Ok(())
 }
 
 pub fn get_sync_configs() -> Vec<SyncConfig> {
@@ -104,14 +128,11 @@ pub fn get_sync_configs() -> Vec<SyncConfig> {
 }
 
 pub fn write_test_data(title: &str) {
-    // Create an instance of your SyncConfig struct with sample data
-    let sample_config = SyncConfig {
-        id: uuid!("9254c298-2aa8-4c7b-bfdb-c776847a8887"),
-        title: format!("Test Sync Config: {}", title),
-        description: "Synchronizing local directory with remote storage".to_string(),
-        last_synced: Utc::now(),
-    };
-
-    create_or_update_sync_config(sample_config);
-    log::info!("Test sync config created and saved successfully.");
+    match create_sync_config(
+        format!("Test Sync Config: {}", title),
+        Some("Synchronizing local directory with remote storage".to_string()),
+    ) {
+        Ok(cfg) => log::info!("Test sync config created (ID: {}).", cfg.id),
+        Err(e) => log::error!("Failed to create test sync config: {}", e),
+    }
 }

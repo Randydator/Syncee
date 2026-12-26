@@ -1,4 +1,5 @@
 use super::gui::GuiMessage;
+use super::types::ListUIInputs;
 use crate::types::SyncConfig;
 use iced::Alignment;
 use iced::Element;
@@ -7,14 +8,6 @@ use iced::Length;
 use iced::widget::Button;
 use iced::widget::scrollable;
 use iced::widget::{button, column, row, text, text_input};
-
-fn create_button<'a>() -> Button<'a, GuiMessage> {
-    return button("New")
-        .on_press(GuiMessage::CreateNewTestConfiguration(
-            ("From Create Button").to_owned(),
-        ))
-        .into();
-}
 
 pub fn draw_list_item(list_item: &SyncConfig) -> Element<'_, GuiMessage> {
     let title_text = text(&list_item.title).size(16).font(Font {
@@ -44,17 +37,8 @@ pub fn draw_list_item(list_item: &SyncConfig) -> Element<'_, GuiMessage> {
     .into()
 }
 
-// from https://docs.iced.rs/iced/widget/text_input/index.html for now till I understand it
-struct State {
-    content: String,
-}
-#[derive(Debug, Clone)]
-enum Message {
-    ContentChanged(String),
-}
-
 pub fn draw_list_ui<'a, T, F>(
-    title: &'a str,
+    list_inputs: &'a ListUIInputs,
     items: &'a [T],
     item_drawer: F,
 ) -> Element<'a, GuiMessage>
@@ -62,11 +46,10 @@ where
     F: Fn(&'a T) -> Element<'a, GuiMessage>,
 {
     let mut list_column = column![
-        text(title).size(28),
-        create_button(),
-        text_input("placeholder", "") // Look at https://docs.iced.rs/iced/widget/text_input/index.html. I think I might need some GuiMessage::UpdateInputText? But so far that is for UI to Backend.
-                                      // so I guess maybe a new one for UI updates only? Define that in gui, there have UiUpdate::Update_Input and that changes does  Message::ContentChanged(content) => { state.content = content;  }
-                                      // Maybe I can do it in here as well idk. it's 1:18, need to sleep
+        text(&list_inputs.title).size(28),
+        button("New").on_press(GuiMessage::CreateNewConfiguration),
+        text_input("placeholder", &list_inputs.create_new_text_box_content)
+            .on_input(GuiMessage::ListCreateTextChanged)
     ]
     .spacing(15);
 
